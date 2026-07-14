@@ -1,18 +1,29 @@
-# 🖥️ Windows Event Forwarding (WEF) & Sysmon Detection Lab
+# 🛡️ Projet d'Ingénierie de Détection : Création d'un mini-SOC avec Windows Event Forwarding & Sysmon
 
-Mise en place complète d'une infrastructure Active Directory dédiée à la collecte centralisée de logs de sécurité (WEC/WEF) et à la détection d'activités suspectes sur un poste de travail Windows 11 à l'aide de Microsoft Sysmon.
+Ce projet présente la mise en place complète d'une infrastructure de **collecte centralisée de logs de sécurité (SIEM-ready)** et la création de règles de détection d'attaques au sein d'un domaine Active Directory. 
+
+L'objectif est de simuler le fonctionnement d'un **SOC (Security Operations Center)** en centralisant la télémétrie d'un poste de travail pour y détecter des comportements suspects en temps réel.
+
+---
+
+## 💡 Qu'est-ce que ce projet démontre à un recruteur SOC ?
+
+Plutôt que d'utiliser des outils de détection "tout faits", ce lab prouve ma capacité à :
+1. **Comprendre et manipuler la télémétrie brute :** Je n'attends pas qu'une alerte magique apparaisse, je sais comment configurer l'agent de sécurité (**Sysmon**) pour capturer les bons indicateurs de compromission (IoC).
+2. **Maîtriser l'ingestion des logs (Log Sources) :** Utilisation des protocoles natifs de Windows (**WinRM/Kerberos**) et de l'architecture **WEC/WEF** pour acheminer les événements du client vers le collecteur sans agent tiers encombrant.
+3. **Faire du Troubleshooting Système & Réseau :** Résolution de problèmes liés aux droits d'accès aux journaux, aux blocages de flux WinRM et au déchiffrement des structures XML.
 
 ---
 
 ## 🛠️ Architecture du Lab
 
 * **Hyperviseur :** VMware Workstation / VirtualBox (Réseau privé NAT/LAN)
-* **Contrôleur de Domaine & Collecteur (WEC) :**
+* **Contrôleur de Domaine & Collecteur (Le "SOC" / WEC) :**
   * **OS :** Windows Server
   * **Rôles :** AD DS, DNS, Windows Event Collector (WEC)
   * **Nom d'hôte :** AD-SERVER-1
   * **Domaine :** lab.local
-* **Poste Client (Source WEF) :**
+* **Poste Client Surveillé (La Source) :**
   * **OS :** Windows 11 Enterprise (joint au domaine)
   * **Nom d'hôte :** eliot
   * **Agent de détection :** SwiftOnSecurity Sysmon v15+
@@ -36,7 +47,7 @@ Afin de permettre l'envoi sécurisé des logs via Kerberos du client vers le ser
 1. Activation de WinRM sur le client : Configuration du service Windows Remote Management (WS-Management).
 2. Création d'une GPO (Group Policy Object) :
    * Stratégie de transfert d'événements : Configuration de l'adresse du serveur collecteur via le paramètre Configure target Subscription Manager :
-     Server=[http://AD-SERVER-1.lab.local:5985/wsman/SubscriptionManager/Wec,Refresh=60](http://AD-SERVER-1.lab.local:5985/wsman/SubscriptionManager/Wec,Refresh=60)
+     Server=http://AD-SERVER-1.lab.local:5985/wsman/SubscriptionManager/Wec,Refresh=60
    * Accès aux journaux de sécurité : Ajout du compte de service Network Service au groupe local Event Log Readers sur le client pour lui permettre de lire et transférer les journaux Sysmon.
 
 ### Étape 4 : Création de la Souscription (Serveur)
@@ -54,38 +65,44 @@ Durant la mise en place, plusieurs obstacles techniques ont été identifiés et
 
 ---
 
-## 🛡️ Proof of Concept & Détection d'Attaque
+## 🛡️ Scénario d'Attaque & Détection SOC (Proof of Concept)
 
-Pour valider le pipeline complet de détection du SOC, une simulation d'attaque par exécution de script masqué a été lancée depuis le poste client Windows 11.
+Pour valider notre chaîne de détection SOC, nous avons simulé une technique offensive couramment utilisée par les attaquants pour contourner les restrictions d'exécution de scripts.
 
-### 1. Déclenchement de la menace (Poste client Windows 11)
-Commande : powershell -NoProfile -ExecutionPolicy Bypass -Command "Write-Host 'ALERTE_SOC_DETECTED'"
-(Cette commande simule un contournement de politique d'exécution de script couramment utilisé par les attaquants).
+### 1. Déclenchement de la menace (Simulation d'Attaque sur Windows 11)
+Commande exécutée : 
+`powershell -NoProfile -ExecutionPolicy Bypass -Command "Write-Host 'ALERTE_SOC_DETECTED'"`
+
+Cette commande contourne la politique d'exécution de PowerShell (`Bypass`) et masque le profil utilisateur (`NoProfile`).
 
 **Preuve d'exécution locale :**
 ![Exécution Attaque](1.png)
 
 ---
 
-### 2. Validation de l'architecture de collecte (Windows Server)
-L'abonnement configuré sur le collecteur montre un statut parfaitement vert et actif, confirmant la bonne liaison réseau et l'authentification Kerberos fonctionnelle.
+### 2. Validation du pipeline de collecte (Windows Server)
+Sur le serveur de collecte (notre concentrateur SOC), l'abonnement montre un statut parfaitement vert et actif. La liaison WinRM/Kerberos fonctionne.
 
 **Statut de la souscription WEC :**
 ![Statut Souscription](2.png)
 
 ---
 
-### 3. Log de détection reçu par le SOC (Windows Server)
-Le log Sysmon de l'attaque a bien été intercepté, transféré en quasi temps réel, et stocké dans le journal centralisé Forwarded Events du serveur. On y retrouve l'intégralité des indicateurs de compromission (IoC) : l'utilisateur, le binaire (powershell.exe), le processus parent (cmd.exe), et l'argument d'exécution exact.
+### 3. Analyse de l'alerte par l'Analyste SOC (Windows Server)
+Le log Sysmon a bien été transféré en temps réel vers le serveur dans le journal **Forwarded Events**. 
+
+En tant qu'analyste SOC, l'ouverture de l'événement nous permet d'extraire des indicateurs clés (IoC) pour l'investigation :
+* **Processus suspect :** `powershell.exe` (IntegrityLevel: High)
+* **Ligne de commande malveillante :** `powershell -NoProfile -ExecutionPolicy Bypass...`
+* **Compte utilisateur compromis :** `LAB\Administrator`
+* **Processus parent :** `cmd.exe` (qui montre d'où l'attaque a été initiée)
 
 **Détails de l'alerte Sysmon (Vue XML) :**
 ![Log Détection XML](3.png)
 
 ---
 
-## 🎓 Compétences Validées
-* Administration Active Directory (GPO, Groupes de sécurité, DNS)
-* Durcissement système et gestion des journaux d'événements Windows
-* Architecture de détection SOC (SIEM-ready via WEC/WEF)
-* Ingestion et analyse de télémétrie Sysmon (Event ID 1 - Process Creation)
-* Troubleshooting réseau et protocoles Windows (WinRM, Kerberos, XML Queries)
+## 🎓 Compétences SOC & Administrateur Validées
+* **Ingénierie de Détection :** Installation et filtrage de la télémétrie Sysmon.
+* **Architecture Réseau & Système Windows :** GPO, WinRM, DNS, Active Directory et protocole Kerberos.
+* **Analyse de Logs (Blue Teaming) :** Lecture et requêtage de structures d'événements complexes au format XML.
