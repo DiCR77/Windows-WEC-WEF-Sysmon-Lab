@@ -63,8 +63,7 @@ Commande : powershell -NoProfile -ExecutionPolicy Bypass -Command "Write-Host 'A
 (Cette commande simule un contournement de politique d'exécution de script couramment utilisé par les attaquants).
 
 **Preuve d'exécution locale :**
-![Exécution Attaque](<img width="1020" height="308" alt="image" src="https://github.com/user-attachments/assets/1ccdabdf-1fba-4abb-9e06-2c39a27da984" />
-)
+![Exécution Attaque](1.png)
 
 ---
 
@@ -72,8 +71,7 @@ Commande : powershell -NoProfile -ExecutionPolicy Bypass -Command "Write-Host 'A
 L'abonnement configuré sur le collecteur montre un statut parfaitement vert et actif, confirmant la bonne liaison réseau et l'authentification Kerberos fonctionnelle.
 
 **Statut de la souscription WEC :**
-![Statut Souscription](<img width="962" height="349" alt="image" src="https://github.com/user-attachments/assets/7bc3abac-e421-47b3-a011-5016a18f3710" />
-)
+![Statut Souscription](2.png)
 
 ---
 
@@ -81,8 +79,7 @@ L'abonnement configuré sur le collecteur montre un statut parfaitement vert et 
 Le log Sysmon de l'attaque a bien été intercepté, transféré en quasi temps réel, et stocké dans le journal centralisé Forwarded Events du serveur. On y retrouve l'intégralité des indicateurs de compromission (IoC) : l'utilisateur, le binaire (powershell.exe), le processus parent (cmd.exe), et l'argument d'exécution exact.
 
 **Détails de l'alerte Sysmon (Vue XML) :**
-![Log Détection XML](<img width="801" height="974" alt="image" src="https://github.com/user-attachments/assets/9a93d453-1f8f-4248-a3b0-b4e441f9f9fc" />
-)
+![Log Détection XML](3.png)
 
 ---
 
