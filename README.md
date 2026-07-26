@@ -1,4 +1,8 @@
-# 🛡️ Projet d'Ingénierie de Détection : Création d'un mini-SOC avec Windows Event Forwarding & Sysmon
+<h1 align="center">🛡️ Projet d'Ingénierie de Détection : Création d'un mini-SOC avec Windows Event Forwarding & Sysmon </h1>
+
+<p align="center">
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/412e04d5-7a32-46a3-ab04-0f477137773d" />
+</p>
 
 Ce projet présente la mise en place complète d'une infrastructure de **collecte centralisée de logs de sécurité (SIEM-ready)** et la création de règles de détection d'attaques au sein d'un domaine Active Directory. 
 
